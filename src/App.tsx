@@ -66,9 +66,6 @@ export default function App() {
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [isVerifying, setIsVerifying] = useState(false);
-  const [isDomainLocked, setIsDomainLocked] = useState(false);
-  
   // Admin State
   const [adminKeys, setAdminKeys] = useState<any[]>([]);
   const [newKeyData, setNewKeyData] = useState({
@@ -84,75 +81,6 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'predictions' | 'history'>('predictions');
   const [stats, setStats] = useState<Stats>({ wins: 0, losses: 0, streak: 0, accuracy: 0, total: 0 });
 
-  // --- Security & Protection ---
-  useEffect(() => {
-    // 1. Domain Lock Check
-    const allowedDomains = [
-      'ais-dev-4hrxysvuglnoux5hbex7o7-734497400783.asia-east1.run.app',
-      'ais-pre-4hrxysvuglnoux5hbex7o7-734497400783.asia-east1.run.app',
-      'localhost',
-      '127.0.0.1'
-    ];
-    
-    // Check if current hostname is allowed
-    const isAllowed = allowedDomains.some(domain => window.location.hostname.includes(domain));
-    if (!isAllowed) {
-      setIsDomainLocked(true);
-    }
-
-    // 2. Block Right Click
-    const handleContextMenu = (e: MouseEvent) => e.preventDefault();
-    document.addEventListener('contextmenu', handleContextMenu);
-
-    // 3. Block Developer Tools (F12, Ctrl+U, Ctrl+Shift+I/J)
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Disable F12
-      if (e.key === 'F12') {
-        e.preventDefault();
-        return false;
-      }
-      // Disable Ctrl+Shift+I (Inspect)
-      if (e.ctrlKey && e.shiftKey && e.key === 'I') {
-        e.preventDefault();
-        return false;
-      }
-      // Disable Ctrl+Shift+J (Console)
-      if (e.ctrlKey && e.shiftKey && e.key === 'J') {
-        e.preventDefault();
-        return false;
-      }
-      // Disable Ctrl+U (View Source)
-      if (e.ctrlKey && e.key === 'U') {
-        e.preventDefault();
-        return false;
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-
-    // 4. Hash-based Admin Trigger (link/#admin)
-    const checkHash = () => {
-      if (window.location.hash === '#admin') {
-        setShowAdminLogin(true);
-      } else {
-        setShowAdminLogin(false);
-      }
-    };
-    window.addEventListener('hashchange', checkHash);
-    checkHash(); // Initial check
-
-    // 5. Console clearing trap
-    const clear = setInterval(() => {
-      console.clear();
-      console.log('%cVERSION-X TEAM SECURITY ACTIVE', 'color: red; font-size: 30px; font-weight: bold;');
-    }, 2000);
-
-    return () => {
-      document.removeEventListener('contextmenu', handleContextMenu);
-      document.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('hashchange', checkHash);
-      clearInterval(clear);
-    };
-  }, []);
 
   // --- Logic Helpers ---
   const getBigSmall = (num: number) => num >= 5 ? 'BIG' : 'SMALL';
@@ -287,7 +215,6 @@ export default function App() {
     e.preventDefault();
     if (!password) return;
 
-    setIsVerifying(true);
     setError('');
 
     try {
@@ -345,8 +272,6 @@ export default function App() {
       } else {
         setError('Verification System Offline - Contact Developer');
       }
-    } finally {
-      setIsVerifying(false);
     }
   };
 
@@ -415,36 +340,7 @@ export default function App() {
     if (isAdmin) fetchAllKeys();
   }, [isAdmin, fetchAllKeys]);
 
-  if (isDomainLocked) {
-    return (
-      <div className="min-h-screen bg-black flex items-center justify-center p-6 text-center">
-        <motion.div 
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="max-w-md space-y-6"
-        >
-          <div className="w-20 h-20 bg-rose-500/10 border border-rose-500/20 rounded-full flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-10 h-10 text-rose-500" />
-          </div>
-          <h1 className="text-3xl font-black text-white italic tracking-tighter">LICENSE EXPIRED</h1>
-          <p className="text-white/40 text-sm leading-relaxed uppercase tracking-widest font-bold">
-            This domain ( {window.location.hostname} ) is not authorized to run VERSION-X TEAM software. Please contact the developer to renew your license.
-          </p>
-          <div className="pt-4">
-            <a 
-              href="https://t.me/ERROR_404_SYSTEM" 
-              className="inline-block bg-white text-black px-8 py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-rose-500 hover:text-white transition-all shadow-xl shadow-white/5"
-            >
-              Contact Developer
-            </a>
-          </div>
-          <p className="text-[10px] text-white/10 uppercase tracking-[0.5em] pt-8">Security System v4.0.1</p>
-        </motion.div>
-      </div>
-    );
-  }
 
-  // --- Rendering ---
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4 font-sans selection:bg-cyan-500/30">
@@ -490,17 +386,9 @@ export default function App() {
 
             <button 
               type="submit"
-              disabled={isVerifying}
-              className={`w-full ${showAdminLogin ? 'bg-amber-500 hover:bg-amber-400' : 'bg-cyan-500 hover:bg-cyan-400'} disabled:opacity-50 disabled:cursor-not-allowed text-black font-black py-4 rounded-xl transition-all active:scale-[0.98] shadow-lg uppercase tracking-widest text-sm flex items-center justify-center gap-2`}
+              className={`w-full ${showAdminLogin ? 'bg-amber-500 hover:bg-amber-400' : 'bg-cyan-500 hover:bg-cyan-400'} text-black font-black py-4 rounded-xl transition-all active:scale-[0.98] shadow-lg uppercase tracking-widest text-sm flex items-center justify-center gap-2`}
             >
-              {isVerifying ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                  Verifying...
-                </>
-              ) : (
-                'Unlock Access'
-              )}
+              Unlock Access
             </button>
           </form>
 
